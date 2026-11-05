@@ -137,16 +137,18 @@ def run_one_step_numba(pos_x, pos_x2, pos_a, pos_b,
 
     # --- R2 Backward: X2 + X -> X2 + A ---
     # pos_x is reduced, new_a_from_x created
+    n_a0 = len(pos_a)
     pos_x, pos_a = reaction_hetero_replacement_numba(pos_x2, pos_x, pos_a, sigmas[3], kappas[3], half_dt, box_shape)
-    pos_a = maintain_bath_numba(pos_a, box_shape, num_a_target) # We just discard excess A here effectively via maintain
+    pos_a = maintain_bath_numba(pos_a, box_shape, num_a_target, len(pos_a) - n_a0) # We just discard excess A here effectively via maintain
     
     # --- R3 Forward: B -> X ---
     pos_b, pos_x = reaction_unimolecular_replacement_numba(pos_b, pos_x, kappas[4], half_dt)
     pos_b = maintain_bath_numba(pos_b, box_shape, num_b_target)
 
     # --- R3 Backward: X -> B ---
+    n_b0 = len(pos_b)
     pos_x, pos_b = reaction_unimolecular_replacement_numba(pos_x, pos_b, kappas[5], half_dt)
-    pos_b = maintain_bath_numba(pos_b, box_shape, num_b_target)
+    pos_b = maintain_bath_numba(pos_b, box_shape, num_b_target, len(pos_b) - n_b0)
     
     
     # === PART 2: FAST (R1) ===
@@ -162,8 +164,9 @@ def run_one_step_numba(pos_x, pos_x2, pos_a, pos_b,
     # === PART 3: SLOW REPEAT (Reversed Order) ===
     
     # --- R3 Backward: X -> B ---
+    n_b0 = len(pos_b)
     pos_x, pos_b = reaction_unimolecular_replacement_numba(pos_x, pos_b, kappas[5], half_dt)
-    pos_b = maintain_bath_numba(pos_b, box_shape, num_b_target)
+    pos_b = maintain_bath_numba(pos_b, box_shape, num_b_target, len(pos_b) - n_b0)
 
     # --- R3 Forward: B -> X ---
     pos_b, pos_x = reaction_unimolecular_replacement_numba(pos_b, pos_x, kappas[4], half_dt)
@@ -171,8 +174,9 @@ def run_one_step_numba(pos_x, pos_x2, pos_a, pos_b,
 
     # --- R2 Backward: X2 + X -> X2 + A ---
     # pos_x is reduced, new_a_from_x created
+    n_a0 = len(pos_a)
     pos_x, pos_a = reaction_hetero_replacement_numba(pos_x2, pos_x, pos_a, sigmas[3], kappas[3], half_dt, box_shape)
-    pos_a = maintain_bath_numba(pos_a, box_shape, num_a_target) 
+    pos_a = maintain_bath_numba(pos_a, box_shape, num_a_target, len(pos_a) - n_a0) 
 
     # --- R2 Forward: X2 + A -> X2 + X ---
     # pos_a is reduced, new_x_from_a created
@@ -208,16 +212,18 @@ def update_run_one_step_numba(pos_x, pos_x2, pos_a, pos_b,
 
     # --- R2 Backward: X2 + X -> X2 + A ---
     # pos_x is reduced, new_a_from_x created
+    n_a0 = len(pos_a)
     pos_x, pos_a = reaction_hetero_replacement_numba(pos_x2, pos_x, pos_a, sigmas[3], kappas[3], half_dt, box_shape)
-    pos_a = maintain_bath_numba(pos_a, box_shape, num_a_target) # We just discard excess A here effectively via maintain
+    pos_a = maintain_bath_numba(pos_a, box_shape, num_a_target, len(pos_a) - n_a0) # We just discard excess A here effectively via maintain
     
     # --- R3 Forward: B -> X ---
     pos_b, pos_x = reaction_unimolecular_replacement_numba(pos_b, pos_x, kappas[4], half_dt)
     pos_b = maintain_bath_numba(pos_b, box_shape, num_b_target)
 
     # --- R3 Backward: X -> B ---
+    n_b0 = len(pos_b)
     pos_x, pos_b = reaction_unimolecular_replacement_numba(pos_x, pos_b, kappas[5], half_dt)
-    pos_b = maintain_bath_numba(pos_b, box_shape, num_b_target)
+    pos_b = maintain_bath_numba(pos_b, box_shape, num_b_target, len(pos_b) - n_b0)
     
     
     # === PART 2: FAST (R1) ===
@@ -247,8 +253,9 @@ def update_run_one_step_numba(pos_x, pos_x2, pos_a, pos_b,
     # === PART 5: SLOW REPEAT (Reversed Order) ===
     
     # --- R3 Backward: X -> B ---
+    n_b0 = len(pos_b)
     pos_x, pos_b = reaction_unimolecular_replacement_numba(pos_x, pos_b, kappas[5], half_dt)
-    pos_b = maintain_bath_numba(pos_b, box_shape, num_b_target)
+    pos_b = maintain_bath_numba(pos_b, box_shape, num_b_target, len(pos_b) - n_b0)
 
     # --- R3 Forward: B -> X ---
     pos_b, pos_x = reaction_unimolecular_replacement_numba(pos_b, pos_x, kappas[4], half_dt)
@@ -256,8 +263,9 @@ def update_run_one_step_numba(pos_x, pos_x2, pos_a, pos_b,
 
     # --- R2 Backward: X2 + X -> X2 + A ---
     # pos_x is reduced, new_a_from_x created
+    n_a0 = len(pos_a)
     pos_x, pos_a = reaction_hetero_replacement_numba(pos_x2, pos_x, pos_a, sigmas[3], kappas[3], half_dt, box_shape)
-    pos_a = maintain_bath_numba(pos_a, box_shape, num_a_target) 
+    pos_a = maintain_bath_numba(pos_a, box_shape, num_a_target, len(pos_a) - n_a0) 
 
     # --- R2 Forward: X2 + A -> X2 + X ---
     # pos_a is reduced, new_x_from_a created

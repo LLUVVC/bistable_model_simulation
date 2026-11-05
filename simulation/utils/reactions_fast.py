@@ -72,7 +72,16 @@ def SubstituteParticle_numba(pos_ori, pos_sub, replace_list):
 # ==========================================
 
 @njit
-def maintain_bath_numba(pos, box_shape, target_num):
+def maintain_bath_numba(pos, box_shape, target_num, n_new=0):
+    """
+    Restore the number of reservoir particles to target_num.
+ 
+    n_new: number of particles that were appended at the END of pos in the reaction
+           just performed (the freshly produced ones; SubstituteParticle_numba appends).
+    Missing particles are injected uniformly in the box (q = 1/V).
+    Excess particles are removed uniformly among the pre-existing particles only,
+    i.e. the freshly produced ones cannot be removed (Version 2 of the CDME).
+    """
     current = len(pos)
     diff = int(target_num - current)
     
@@ -89,16 +98,20 @@ def maintain_bath_numba(pos, box_shape, target_num):
     else: 
         # Remove particles (diff is negative)
         num_remove = abs(diff)
-        # Random shuffle indices to pick survivors
-        indices = np.arange(current)
-        np.random.shuffle(indices)
+        n_old = current - n_new
+        if num_remove > n_old:
+            raise ValueError("maintain_bath_numba: more particles to remove than pre-existing ones")
+        old = pos[:n_old]
+        new = pos[n_old:]
+        perm = np.random.permutation(n_old)
+        old_keep = old[perm[num_remove:]]
+        # # Random shuffle indices to pick survivors
+        # indices = np.arange(current)
+        # np.random.shuffle(indices)
+        if n_new == 0:
+            return old_keep
         
-        # Keep the first (current - num_remove)
-        n_keep = current - num_remove
-        keep_indices = indices[:n_keep]
-        pos = pos[keep_indices]
-
-        return pos
+        return np.vstack((old_keep, new))
     
 
 ######### the original function does not take into account the interaction with the 

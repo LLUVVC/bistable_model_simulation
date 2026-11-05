@@ -52,7 +52,7 @@ def solve_cme_2d(l, a, b, V, Xmax, Ymax):
     QT = sp.csr_matrix((np.concatenate(vals), (np.concatenate(rows), np.concatenate(cols))), shape=(n, n)).tolil()
     Q = QT.tocsc().copy()
     QT = QT.tolil()
-    
+
     # replace one equation by normalization sum(P) = 1
     QT[0, :] = 1.0                  
     rhs = np.zeros(n); rhs[0] = 1.0
@@ -64,17 +64,26 @@ def solve_cme_2d(l, a, b, V, Xmax, Ymax):
         PX = np.clip(PX, 0.0, None)
         PX /= PX.sum()                  # changes the total by ~1e-16, i.e. nothing
 
-    vals = eigs(Q, k=4, sigma=1e-3, which='LM', return_eigenvectors=False)
+    vals = eigs(Q, k=8, sigma=1e-3, which='LM', return_eigenvectors=False)
     vals = vals[np.argsort(-vals.real)]
-    nz = vals[np.abs(vals) > 1e-8]          # drop the stationary eigenvalue
-    tau2 = 1 / abs(nz[0].real)              # slowest non-zero mode
-    tau3 = 1 / abs(nz[1].real)
+    stat, rest = vals[0], vals[1:]
+    rest = rest[np.argsort(-rest.real)]
+    if abs(stat) > 1e-4 * abs(rest[0].real):
+        print("warning: stationary eigenvalue not negligible vs lambda_2 -> tau2 may be inaccurate:", stat, rest[0])
+    # nz = vals[np.abs(vals) > 1e-8]          # drop the stationary eigenvalue # the threshold is too small for some extreme cases
+    tau = 1.0 / np.abs(rest.real)
 
-    print(vals, tau2, tau3)
-    return PX, P, tau2, tau3           # marginal P(X = x), joint P(X, X2)
+    tau2 = tau[0]              # slowest non-zero mode
+    tau3 = tau[1]
+    max_imag = np.max(np.abs(vals.imag))
+    # print(sorted(vals, key=abs))
+    # print(vals, tau2, tau3)
+    print(" P(X<135) =", PX[:135].sum())
+    print(" boundary mass:", P[-1, :].sum(), P[:, -1].sum())
+    return PX, P, tau2, tau3, rest, max_imag         # marginal P(X = x), joint P(X, X2)
 
 if __name__ == "__main__":
     a, b, V = 10.0, 20.0, 8.0
     l = (37.5, 1500, 6, 1, 5.75, 25)    # K_eq = 0.025
     PX, P, _, _ = solve_cme_2d(l, a, b, V, 420, 400)
-    print("P(X<150) =", PX[:150].sum(), " boundary mass:", P[-1, :].sum(), P[:, -1].sum())
+    print("P(X<150) =", PX[:135].sum(), " boundary mass:", P[-1, :].sum(), P[:, -1].sum())
