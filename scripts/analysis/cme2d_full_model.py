@@ -64,8 +64,11 @@ def solve_cme_2d(l, a, b, V, Xmax, Ymax):
         PX = np.clip(PX, 0.0, None)
         PX /= PX.sum()                  # changes the total by ~1e-16, i.e. nothing
 
-    vals = eigs(Q, k=8, sigma=1e-3, which='LM', return_eigenvectors=False)
-    vals = vals[np.argsort(-vals.real)]
+    vals, vecs = eigs(Q, k=8, sigma=1e-3, which='LM')
+
+    # vals = eigs(Q, k=8, sigma=1e-3, which='LM', return_eigenvectors=False)
+    o = np.argsort(-vals.real)
+    vals, vecs = vals[o], vecs[:, o]
     stat, rest = vals[0], vals[1:]
     rest = rest[np.argsort(-rest.real)]
     if abs(stat) > 1e-4 * abs(rest[0].real):
@@ -76,14 +79,18 @@ def solve_cme_2d(l, a, b, V, Xmax, Ymax):
     tau2 = tau[0]              # slowest non-zero mode
     tau3 = tau[1]
     max_imag = np.max(np.abs(vals.imag))
-    # print(sorted(vals, key=abs))
-    # print(vals, tau2, tau3)
+    
+    marg = np.array([vecs[:, j].real.reshape(nx, ny).sum(axis=1) for j in range(1, 5)])   # modes 2..5
+    net   = np.abs(marg[:, :135].sum(axis=1)) / np.abs(marg).sum(axis=1)   # net probability moved into the low state
+    f_low = (marg[:, :135]**2).sum(axis=1) / (marg**2).sum(axis=1)         # share of squared amplitude at X < 135
+
     print(" P(X<135) =", PX[:135].sum())
     print(" boundary mass:", P[-1, :].sum(), P[:, -1].sum())
-    return PX, P, tau2, tau3, rest, max_imag         # marginal P(X = x), joint P(X, X2)
+    return PX, P, tau2, tau3, rest, max_imag, net, f_low, vecs         # marginal P(X = x), joint P(X, X2)
 
 if __name__ == "__main__":
     a, b, V = 10.0, 20.0, 8.0
     l = (37.5, 1500, 6, 1, 5.75, 25)    # K_eq = 0.025
-    PX, P, _, _ = solve_cme_2d(l, a, b, V, 420, 400)
-    print("P(X<150) =", PX[:135].sum(), " boundary mass:", P[-1, :].sum(), P[:, -1].sum())
+    # PX, P, _, _ = solve_cme_2d(l, a, b, V, 420, 400)
+    # print("P(X<150) =", PX[:135].sum(), " boundary mass:", P[-1, :].sum(), P[:, -1].sum())
+
